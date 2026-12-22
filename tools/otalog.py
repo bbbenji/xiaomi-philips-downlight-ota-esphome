@@ -66,7 +66,7 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        sent, t0 = 0, time.time()
+        sent, t0, drained = 0, time.time(), True
         try:
             if a.pace:
                 self.wfile.flush()
@@ -79,7 +79,7 @@ class H(http.server.BaseHTTPRequestHandler):
                         self.wfile.write(seg)
                         self.wfile.flush()
                         sent += len(seg)
-                    wait_drained(self.connection)
+                    drained = wait_drained(self.connection)
                     if sent % 4096 == 0 and a.sector_delay > 0 and sent < len(data):
                         time.sleep(a.sector_delay)
             else:
@@ -88,6 +88,12 @@ class H(http.server.BaseHTTPRequestHandler):
                     sent += len(data[i:i + 4096])
         except Exception as ex:
             self._log("ERROR after %d B: %r" % (sent, ex))
+            return
+        if a.pace and not drained:
+            # The last bytes never left the kernel send queue: the lamp stopped
+            # reading. Do NOT log it as a complete send -- the point of --pace is
+            # that "FULL sent" means the lamp has genuinely ACKed every byte.
+            self._log("INCOMPLETE after %d B: lamp stopped ACKing (send queue not drained)" % sent)
             return
         self._log("FULL sent %d B (%.1fs)" % (sent, time.time() - t0) if a.pace else "FULL sent %d B" % sent)
 

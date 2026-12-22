@@ -111,7 +111,9 @@ Because these units ship with a working 2 MB `1024+1024` slot layout, they can b
   `otalog.py --pace` (Linux `TIOCOUTQ` ACK-pacing: `2×1024 B` per ACK wait + `50 ms` pause every 4 KB sector) fixes
   this (~25–40 s per pass, verified across 33/33 consecutive passes on 11 lamps) and guarantees `FULL sent` only logs
   after the lamp has genuinely ACKed every byte. Avoid putting an SSH tunnel or large-buffer proxy in front of
-  `otalog.py`, as the buffer can mask mid-download resets and log `FULL sent` prematurely.
+  `otalog.py`, as the buffer can mask mid-download resets and log `FULL sent` prematurely. Note this rules out the
+  port-80 reverse proxy from step 6 of the procedure: with `--pace`, run `otalog.py` on port 80 directly (so the
+  lamp talks to it with nothing buffering in between), then restore the proxy afterwards if you need it.
 - **Router DNS alternative:** on routers running `dnsmasq` (e.g. OpenWrt), a temporary
   `address=/cdn.cnbj0.fds.api.mi-img.com/<SERVER_IP>` rule can be used instead of `otadns.py` + per-lamp DHCP DNS.
 - **WPA2/WPA3 (`sae-mixed`):** the 2017 ESP8266 RTOS SDK fails the 4-way handshake on `sae-mixed` SSIDs; use pure WPA2
